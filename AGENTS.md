@@ -19,9 +19,9 @@ source venv/3.12/bin/activate
 pre-commit install
 ```
 
-After switching branches, run `git submodule status`. A leading `-` means
-the submodule is uninitialized. A leading `+` means its checkout differs
-from the pinned commit. Check for local changes with
+After switching branches, run `git submodule status --recursive`. A leading
+`-` means a submodule is uninitialized. A leading `+` means its checkout
+differs from the pinned commit. Check for local changes with
 `git -C submodules/va_spec status --short` before updating an existing
 checkout. Preserve local work and rerun the submodule update command above
 to restore the pin when safe.
@@ -38,17 +38,26 @@ its own package.
 | --- | --- |
 | `base/core.py` | `base/va-core-source.yaml` |
 | `base/domain_entities.py` | `base/domain-entities-source.yaml` |
-| `aac_2017` | `aac-2017/profile-source.yaml` |
-| `acmg_2015` | `acmg-2015/profile-source.yaml` |
-| `ccv_2022` | `ccv-2022/profile-source.yaml` |
+| `aac_2017/models.py` | `aac-2017/profile-source.yaml` |
+| `acmg_2015/models.py` | `acmg-2015/profile-source.yaml` |
+| `ccv_2022/models.py` | `ccv-2022/profile-source.yaml` |
 
-Start with each package's `__init__.py` for public exports.
-VA-Spec builds on models from `ga4gh.core`, `ga4gh.vrs`, and `ga4gh.cat_vrs`.
-Check these packages for existing types before defining new ones. See
-`pyproject.toml` for the dependency versions this branch supports.
+Start with each package's `__init__.py` for public exports. Guideline
+models specialize the shared models in `base`.
 
-[tests/validation](tests/validation) checks model behavior, schema
-compatibility, and upstream fixtures.
+- [base/enums.py](src/ga4gh/va_spec/base/enums.py) defines predicates,
+  evidence strengths, classifications, and coding systems.
+- [base/validators.py](src/ga4gh/va_spec/base/validators.py) provides
+  `validate_mappable_concept` to check `primaryCoding.system` and
+  `primaryCoding.code` against a profile's requirements.
+
+`VASPEC_VERSION` in [`__init__.py`](src/ga4gh/va_spec/__init__.py) must match
+the version in the `$id` of the pinned `base/json/Statement` schema.
+The installed Python package has its own `__version__`.
+
+VA-Spec builds on `ga4gh.core`, `ga4gh.vrs`, and `ga4gh.cat_vrs`. Check these
+packages for existing types before defining new ones. See
+[pyproject.toml](pyproject.toml) for the supported dependency versions.
 
 ## Specification sources
 
@@ -81,6 +90,10 @@ for examples. The fixture tests select cases through
   for model behavior changes. Cover valid and invalid inputs where applicable.
 
 ## Testing and linting
+
+[test_va_spec_schema.py](tests/validation/test_va_spec_schema.py) checks
+model coverage, field names, required fields, and descriptions against
+the pinned schemas.
 
 Run these commands from the repository root with the environment activated.
 
